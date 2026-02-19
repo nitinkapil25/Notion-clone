@@ -22,7 +22,7 @@ export function Editor({ pageId }: EditorProps) {
     
     // Only set initial content once when blocks are first loaded
     if (initialContent === undefined) {
-      if (blocks.length > 0) {
+      if (blocks && blocks.length > 0) {
         setInitialContent(blocks.map(b => ({
           id: b.id,
           type: b.type as any,
@@ -31,14 +31,25 @@ export function Editor({ pageId }: EditorProps) {
           children: [] // Simplified: assuming flat structure for MVP
         })));
       } else {
-        setInitialContent([]); // Empty page
+        // Default initial content if no blocks exist
+        setInitialContent([
+          {
+            type: "paragraph",
+            content: "Start writing...",
+          }
+        ]);
       }
     }
   }, [blocks, initialContent]);
 
   // Use the hook to create the editor
   const editor = useCreateBlockNote({
-    initialContent: initialContent,
+    initialContent: initialContent || [
+      {
+        type: "paragraph",
+        content: "Start writing...",
+      }
+    ],
   }, [initialContent]); // Re-create editor when initialContent is ready
 
   // Debounced save to DB
