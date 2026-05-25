@@ -1,13 +1,10 @@
 import { Sidebar } from "@/components/Sidebar";
-import { useStore } from "@/lib/store";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { usePages } from "@/hooks/use-local-storage";
 import { Plus, FileText, ArrowRight } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function Home() {
-  const { sidebarOpen, toggleSidebar } = useStore();
   const { createPage, pages } = usePages();
   const [, setLocation] = useLocation();
 
@@ -19,29 +16,16 @@ export default function Home() {
   const recentPages = pages?.slice(0, 3) || [];
 
   return (
-    <div className="flex h-screen bg-background text-foreground overflow-hidden">
+    <div className="flex h-dvh w-screen bg-background text-foreground overflow-hidden">
       <Sidebar />
       
-      <main className="flex-1 h-full flex flex-col items-center justify-center p-6 transition-all duration-300 relative bg-dot-pattern">
-        
-        {/* Toggle button if sidebar closed */}
-        {!sidebarOpen && (
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="absolute top-4 left-4"
-            onClick={toggleSidebar}
-          >
-            <FileText className="h-5 w-5" />
-          </Button>
-        )}
-
-        <div className="max-w-md w-full text-center space-y-8 animate-in fade-in zoom-in-95 duration-500">
+      <main className="min-w-0 flex-1 h-full flex flex-col items-center justify-center p-5 sm:p-6 transition-all duration-300 relative bg-dot-pattern">
+        <div className="max-w-md w-full text-center space-y-7 sm:space-y-8 animate-in fade-in zoom-in-95 duration-500">
           <div className="space-y-2">
-            <div className="w-16 h-16 bg-primary text-primary-foreground rounded-2xl flex items-center justify-center mx-auto shadow-xl shadow-primary/20 mb-6">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 bg-primary text-primary-foreground rounded-2xl flex items-center justify-center mx-auto shadow-xl shadow-primary/20 mb-5 sm:mb-6">
               <FileText className="h-8 w-8" />
             </div>
-            <h1 className="text-3xl font-bold tracking-tight">Welcome to Notes</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Welcome to Notion</h1>
             <p className="text-muted-foreground">
               A minimal, offline-first workspace for your thoughts. 
               Everything is saved locally to your device instantly.

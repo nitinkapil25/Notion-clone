@@ -6,9 +6,8 @@ import { Editor } from "@/components/Editor";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { Star, Clock, CloudOff, Cloud, Menu } from "lucide-react";
+import { Star, CloudOff, Cloud } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useDebouncedCallback } from "use-debounce";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,7 +18,7 @@ export default function PageDetail() {
   
   const page = usePage(id);
   const { updatePage } = usePages();
-  const { sidebarOpen, toggleSidebar } = useStore();
+  const { sidebarOpen } = useStore();
   
   const [title, setTitle] = useState("");
   
@@ -54,34 +53,31 @@ export default function PageDetail() {
   }
 
   return (
-    <div className="flex h-screen bg-background text-foreground overflow-hidden">
+    <div className="flex h-dvh w-screen bg-background text-foreground overflow-hidden">
       <Sidebar />
       
       <main className={cn(
-        "flex-1 h-full overflow-y-auto transition-all duration-300 relative",
+        "min-w-0 flex-1 h-full overflow-y-auto transition-all duration-300 relative",
         // sidebarOpen ? "ml-0" : "ml-0" // Handled by flex layout
       )}>
         
         {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b border-border/40 px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            {!sidebarOpen && (
-              <Button variant="ghost" size="icon" onClick={toggleSidebar} className="mr-2">
-                <Menu className="h-5 w-5" />
-              </Button>
-            )}
-            
-            <div className="flex items-center text-sm text-muted-foreground gap-2">
-              <span className="opacity-50">Notes</span>
+        <header className={cn(
+          "sticky top-0 z-10 bg-background/90 backdrop-blur-sm border-b border-border/40 px-3 sm:px-4 h-12 sm:h-14 flex items-center justify-between gap-2",
+          !sidebarOpen && "pl-16"
+        )}>
+          <div className="min-w-0 flex items-center gap-1.5 sm:gap-2">
+            <div className="min-w-0 flex items-center text-xs sm:text-sm text-muted-foreground gap-1.5 sm:gap-2">
+              <span className="hidden opacity-50 min-[420px]:inline">Notes</span>
               <span className="opacity-30">/</span>
-              <span className="font-medium text-foreground truncate max-w-[200px]">
+              <span className="font-medium text-foreground truncate max-w-[44vw] sm:max-w-[200px]">
                 {page?.title || "Untitled"}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-             <div className="text-xs text-muted-foreground mr-2 flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+             <div className="hidden text-xs text-muted-foreground mr-1 items-center gap-1.5 min-[420px]:flex sm:mr-2">
                {page?.isSynced ? (
                  <><Cloud className="h-3 w-3" /> Synced</>
                ) : (
@@ -97,7 +93,7 @@ export default function PageDetail() {
                  <Button 
                    variant="ghost" 
                    size="icon" 
-                   className={cn("h-8 w-8", page.isFavorite && "text-yellow-500")}
+                   className={cn("h-8 w-8 shrink-0", page.isFavorite && "text-yellow-500")}
                    onClick={() => updatePage(id, { isFavorite: !page.isFavorite })}
                  >
                    <Star className={cn("h-4 w-4", page.isFavorite && "fill-current")} />
@@ -108,10 +104,10 @@ export default function PageDetail() {
         </header>
 
         {/* Page Content */}
-        <div className="px-4 sm:px-12 md:px-20 py-12 max-w-5xl mx-auto animate-in fade-in duration-500 slide-in-from-bottom-4">
+        <div className="w-full max-w-3xl mx-auto px-5 py-8 sm:px-10 sm:py-12 lg:px-0 animate-in fade-in duration-500 slide-in-from-bottom-4">
           
           {/* Title Area */}
-          <div className="group mb-8 relative">
+          <div className="group mb-5 sm:mb-8 relative">
             {!page ? (
               <Skeleton className="h-12 w-3/4 mb-4" />
             ) : (
@@ -119,7 +115,7 @@ export default function PageDetail() {
                 value={title}
                 onChange={handleTitleChange}
                 placeholder="Untitled"
-                className="text-4xl font-bold border-none shadow-none px-0 focus-visible:ring-0 placeholder:text-muted-foreground/30 h-auto py-2 bg-transparent"
+                className="min-w-0 text-4xl sm:text-5xl font-bold border-none shadow-none px-0 focus-visible:ring-0 placeholder:text-muted-foreground/30 h-auto py-2 bg-transparent leading-tight"
               />
             )}
             <div className="h-[1px] w-full bg-border/40 mt-2" />

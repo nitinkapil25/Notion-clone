@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { BlockNoteEditor, PartialBlock } from "@blocknote/core";
 import { useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView } from "@blocknote/mantine";
 import "@blocknote/mantine/style.css";
-import { usePageBlocks, usePages } from "@/hooks/use-local-storage";
+import { usePageBlocks } from "@/hooks/use-local-storage";
 import { Loader2 } from "lucide-react";
 import { useDebouncedCallback } from "use-debounce";
 
@@ -11,10 +11,52 @@ interface EditorProps {
   pageId: string;
 }
 
+const EMPTY_PAGE_CONTENT: PartialBlock[] = [
+  {
+    type: "paragraph",
+    content: "",
+  },
+];
+
+function getPlainText(content: unknown): string {
+  if (typeof content === "string") {
+    return content;
+  }
+
+  if (Array.isArray(content)) {
+    return content.map((item) => getPlainText(item)).join("");
+  }
+
+  if (content && typeof content === "object") {
+    const maybeText = (content as { text?: unknown }).text;
+    return typeof maybeText === "string" ? maybeText : "";
+  }
+
+  return "";
+}
+
+function isEditorDocumentEmpty(blocks: readonly PartialBlock[]): boolean {
+  return blocks.every((block) => {
+    const hasText = getPlainText(block.content).trim().length > 0;
+    const hasChildren: boolean =
+      Array.isArray(block.children) && !isEditorDocumentEmpty(block.children);
+
+    return !hasText && !hasChildren;
+  });
+}
+
+function isLegacyPlaceholderOnly(blocks: readonly PartialBlock[]) {
+  return (
+    blocks.length === 1 &&
+    blocks[0].type === "paragraph" &&
+    getPlainText(blocks[0].content).trim() === "Start writing..."
+  );
+}
+
 export function Editor({ pageId }: EditorProps) {
   const { blocks, saveBlocks } = usePageBlocks(pageId);
-  const { updatePage } = usePages();
   const [initialContent, setInitialContent] = useState<PartialBlock[] | undefined>(undefined);
+  const [isEmpty, setIsEmpty] = useState(true);
   
   // Transform DB blocks to BlockNote format
   useEffect(() => {
@@ -23,33 +65,34 @@ export function Editor({ pageId }: EditorProps) {
     // Only set initial content once when blocks are first loaded
     if (initialContent === undefined) {
       if (blocks && blocks.length > 0) {
-        setInitialContent(blocks.map(b => ({
+        const restoredBlocks = blocks.map(b => ({
           id: b.id,
           type: b.type as any,
           props: b.props,
           content: b.content,
           children: [] // Simplified: assuming flat structure for MVP
-        })));
+        }));
+
+        const nextContent = isLegacyPlaceholderOnly(restoredBlocks)
+          ? EMPTY_PAGE_CONTENT
+          : restoredBlocks;
+
+        setInitialContent(nextContent);
+        setIsEmpty(isEditorDocumentEmpty(nextContent));
       } else {
-        // Default initial content if no blocks exist
-        setInitialContent([
-          {
-            type: "paragraph",
-            content: "Start writing...",
-          }
-        ]);
+        setInitialContent(EMPTY_PAGE_CONTENT);
+        setIsEmpty(true);
       }
     }
   }, [blocks, initialContent]);
 
   // Use the hook to create the editor
   const editor = useCreateBlockNote({
-    initialContent: initialContent || [
-      {
-        type: "paragraph",
-        content: "Start writing...",
-      }
-    ],
+    initialContent: initialContent || EMPTY_PAGE_CONTENT,
+    placeholders: {
+      default: "",
+      emptyDocument: "",
+    },
   }, [initialContent]); // Re-create editor when initialContent is ready
 
   // Debounced save to DB
@@ -62,6 +105,7 @@ export function Editor({ pageId }: EditorProps) {
   // Handle editor changes
   const handleChange = () => {
     if (editor) {
+      setIsEmpty(isEditorDocumentEmpty(editor.document));
       debouncedSave(editor);
     }
   };
@@ -76,12 +120,20 @@ export function Editor({ pageId }: EditorProps) {
   }
 
   return (
-    <div className="w-full max-w-4xl mx-auto pb-32">
+    <div className="relative w-full max-w-full pb-28 sm:pb-32">
+      {isEmpty && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute left-0 right-0 top-5 z-[1] text-base text-muted-foreground/45 sm:top-8 sm:text-lg"
+        >
+          Start writing...
+        </div>
+      )}
        <BlockNoteView 
         editor={editor} 
         onChange={handleChange}
         theme="light"
-        className="min-h-[calc(100vh-200px)]"
+        className="notion-editor min-h-[calc(100vh-200px)]"
       />
     </div>
   );

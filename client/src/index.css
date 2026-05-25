@@ -100,5 +100,22 @@
 }
 
 .bn-editor {
-  @apply px-4 sm:px-12 py-8 min-h-[50vh];
+  @apply px-0 py-5 sm:py-8 min-h-[50vh];
+}
+
+.notion-editor .bn-editor {
+  width: 100%;
+  max-width: 100%;
+}
+
+.notion-editor .bn-block,
+.notion-editor .bn-block-content,
+.notion-editor .bn-inline-content {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.notion-editor .bn-inline-content {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }

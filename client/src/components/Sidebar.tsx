@@ -1,7 +1,9 @@
 import { Link, useLocation } from "wouter";
+import { useEffect } from "react";
 import { usePages } from "@/hooks/use-local-storage";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { 
   Plus, 
   FileText, 
@@ -27,10 +29,20 @@ import { formatDistanceToNow } from "date-fns";
 export function Sidebar() {
   const [location, setLocation] = useLocation();
   const { pages, createPage, deletePage, updatePage } = usePages();
-  const { sidebarOpen, toggleSidebar } = useStore();
+  const { sidebarOpen, toggleSidebar, setSidebarOpen } = useStore();
+  const isMobile = useIsMobile();
+
+  useEffect(() => {
+    if (isMobile) {
+      setSidebarOpen(false);
+    }
+  }, [isMobile, setSidebarOpen]);
 
   const handleCreatePage = async () => {
     const newPageId = await createPage();
+    if (isMobile) {
+      setSidebarOpen(false);
+    }
     setLocation(`/page/${newPageId}`);
   };
 
@@ -52,28 +64,31 @@ export function Sidebar() {
   };
 
   if (!sidebarOpen) {
-    return (
-      <Button
-        variant="ghost"
-        size="icon"
-        className="fixed top-4 left-4 z-50 h-8 w-8 text-muted-foreground hover:text-foreground"
-        onClick={toggleSidebar}
-      >
-        <PanelLeft className="h-5 w-5" />
-      </Button>
-    );
+    return <NotionSidebarTrigger onClick={toggleSidebar} />;
   }
 
   const favorites = pages?.filter(p => p.isFavorite) || [];
   const others = pages?.filter(p => !p.isFavorite) || [];
 
   return (
-    <div className="w-64 h-screen bg-muted/30 border-r border-border/50 flex flex-col shrink-0 transition-all duration-300 ease-in-out">
+    <>
+      {isMobile && (
+        <button
+          aria-label="Close sidebar"
+          className="fixed inset-0 z-40 bg-background/40 backdrop-blur-[1px] md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      <aside className={cn(
+        "z-50 h-dvh w-[82vw] max-w-64 bg-muted/95 border-r border-border/50 flex flex-col shrink-0 transition-all duration-300 ease-in-out md:static md:h-screen md:w-64 md:bg-muted/30",
+        isMobile && "fixed inset-y-0 left-0 shadow-2xl"
+      )}>
       {/* Header */}
       <div className="p-3 flex items-center justify-between group">
         <div className="flex items-center gap-2 px-2 py-1 text-sm font-semibold text-foreground/80 rounded-md hover:bg-muted/50 cursor-pointer transition-colors w-full">
           <div className="w-5 h-5 rounded bg-primary/10 flex items-center justify-center text-primary text-xs">N</div>
-          <span>Notes App</span>
+          <span>Notion </span>
         </div>
         <Button 
           variant="ghost" 
@@ -119,6 +134,7 @@ export function Sidebar() {
                   key={page.id} 
                   page={page} 
                   isActive={location === `/page/${page.id}`}
+                  onNavigate={() => isMobile && setSidebarOpen(false)}
                   onDelete={(e) => handleDeletePage(e, page.id)}
                   onFavorite={(e) => handleToggleFavorite(e, page.id, page.isFavorite)}
                 />
@@ -136,6 +152,7 @@ export function Sidebar() {
                 key={page.id} 
                 page={page} 
                 isActive={location === `/page/${page.id}`}
+                onNavigate={() => isMobile && setSidebarOpen(false)}
                 onDelete={(e) => handleDeletePage(e, page.id)}
                 onFavorite={(e) => handleToggleFavorite(e, page.id, page.isFavorite)}
               />
@@ -148,18 +165,47 @@ export function Sidebar() {
           </div>
         </div>
       </ScrollArea>
-    </div>
+      </aside>
+    </>
   );
 }
 
-function PageItem({ page, isActive, onDelete, onFavorite }: { 
+export function NotionSidebarTrigger({
+  className,
+  onClick,
+}: {
+  className?: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      aria-label="Open sidebar"
+      variant="ghost"
+      size="icon"
+      className={cn(
+        "fixed top-4 left-4 z-50 h-10 w-10 rounded-xl border border-border/70 bg-background/95 text-foreground shadow-lg shadow-black/5 backdrop-blur transition-all hover:-translate-y-0.5 hover:border-primary/20 hover:bg-background hover:shadow-xl",
+        className
+      )}
+      onClick={onClick}
+    >
+      <span className="relative flex h-6 w-6 items-center justify-center rounded-md border border-foreground/15 bg-foreground text-[13px] font-bold leading-none text-background shadow-sm">
+        N
+        <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border border-background bg-emerald-400" />
+        <PanelLeft className="absolute -bottom-1.5 -right-1.5 h-3.5 w-3.5 rounded-sm bg-background p-0.5 text-foreground shadow-sm" />
+      </span>
+    </Button>
+  );
+}
+
+function PageItem({ page, isActive, onNavigate, onDelete, onFavorite }: { 
   page: any, 
   isActive: boolean, 
+  onNavigate?: () => void,
   onDelete: (e: React.MouseEvent) => void,
   onFavorite: (e: React.MouseEvent) => void
 }) {
   return (
-    <Link href={`/page/${page.id}`} className="block group">
+    <Link href={`/page/${page.id}`} className="block group" onClick={onNavigate}>
       <div className={cn(
         "flex items-center justify-between px-2 py-1.5 rounded-md text-sm transition-colors",
         isActive 
